@@ -8,10 +8,15 @@ const os = require('os')
 const crypto = require('crypto')
 
 const app = express()
-const PORT = 5000
+const PORT = process.env.PORT || 5000
+
+const allowedOrigins = [
+  'http://localhost:5173',
+  'https://reelsave-wpj3.onrender.com',
+]
 
 app.use(cors({
-  origin: 'http://localhost:5173',
+  origin: allowedOrigins,
 }))
 
 app.use(express.json({ limit: '10kb' }))
@@ -86,22 +91,14 @@ app.post('/api/download', async (req, res) => {
     url,
   ]
 
-  const executable = process.platform === 'win32'
-    ? 'py'
-    : 'python3'
-
-  const executableArgs = process.platform === 'win32'
-    ? ['-m', 'yt_dlp', ...args]
-    : ['-m', 'yt_dlp', ...args]
-
   execFile(
-    executable,
-    executableArgs,
+    'python3',
+    ['-m', 'yt_dlp', ...args],
     {
       timeout: 120000,
       maxBuffer: 5 * 1024 * 1024,
     },
-    async (error, stdout, stderr) => {
+    (error, stdout, stderr) => {
       if (error) {
         fs.rmSync(tempDir, {
           recursive: true,
@@ -150,6 +147,6 @@ app.post('/api/download', async (req, res) => {
   )
 })
 
-app.listen(PORT, () => {
-  console.log(`ReelSave backend running on http://localhost:${PORT}`)
+app.listen(PORT, '0.0.0.0', () => {
+  console.log(`ReelSave backend running on port ${PORT}`)
 })
